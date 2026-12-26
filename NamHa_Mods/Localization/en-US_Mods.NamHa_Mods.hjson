@@ -1,0 +1,220 @@
+Items: {
+	FisherCrate: {
+		DisplayName: Fisher Starter Crate
+		Tooltip:
+			'''
+			Right-click to open.
+			Contains basic fishing gear for beginners:
+			- 30 Apprentice Baits
+			- Full Angler Armor Set
+			- Reinforced Fishing Pole
+			'''
+	}
+
+	ClearMapItem: {
+		DisplayName: Clear Map
+		Tooltip:
+			'''
+			Alt + Right-Click: Configure area.
+			Right-Click: Demolish tiles in area.
+			'''
+	}
+
+	CreateArenaItem: {
+		DisplayName: Create Arena
+		Tooltip:
+			'''
+			Alt + Right-Click: Configure arena.
+			Right-Click: Clear area and build platforms.
+			'''
+	}
+
+	RefreshQuest: {
+		DisplayName: Refresh Quest
+		Tooltip: Left-click to refresh the Angler's quest target immediately.
+	}
+
+	TerraBait: {
+		DisplayName: Terra Bait
+		Tooltip: Infused with the essence of the world
+	}
+
+	ZenithBait: {
+		DisplayName: Zenith Bait
+		Tooltip: The pinnacle of angler mastery
+	}
+
+	SpawnShard: {
+		DisplayName: Spawn Shard
+		Tooltip:
+			'''
+			Left-Click / Right-Click: Cycle enemy spawn rate.
+			Modes: DISABLE -> NORMAL -> ULTIMATE.
+			'''
+	}
+
+	BlankShard: {
+		DisplayName: Blank Shard
+		Tooltip: A clear crystal used to craft the Spawn Shard.
+	}
+
+	OmniSensorItem: {
+		DisplayName: Omni Sensor
+		Tooltip:
+			'''
+			Displays time, depth, coordinates, DPS, rare creatures, and nearby enemies
+			Toggle individual sensors under the minimap
+			Works from your inventory, Void Bag, Piggy Bank, Safe and Forge
+			'''
+	}
+
+	StarlightPlatformItem: {
+		DisplayName: Starlight Platform
+		Tooltip: ""
+	}
+
+	NPCAltarItem: {
+		DisplayName: NPC Altar
+		Tooltip:
+			'''
+			Acts as a valid house for one Town NPC (3x4 area).
+			NPC stands still facing left; right-click flag to release.
+			'''
+	}
+
+	CelestialConch: {
+		DisplayName: Celestial Conch
+		Tooltip:
+			'''
+			Left-Click: Teleport to the ocean.
+			Right-Click: Teleport to the Underworld.
+			'''
+	}
+
+	TeleportRelic: {
+		DisplayName: Teleport Relic
+		Tooltip: ""
+	}
+}
+
+"Keybinds.Open Settings Menu.DisplayName": Open Settings Menu
+
+InfoDisplays: {
+	AnglerQuestInfoDisplay.DisplayName: Angler Quest Target
+	MinionSlotsInfoDisplay.DisplayName: Minion Slots
+}
+
+Buffs: {
+	AllBuffs: {
+		DisplayName: All Buffs
+		Description: Right-click to toggle active buff icons visibility.
+	}
+}
+
+Tiles.NPCAltarTile.MapEntry: NPC Altar
+
+Configs: {
+	ModConfigs: {
+		BossMusic: {
+			Tooltip: ""
+			Label: Boss Music
+		}
+
+		WeatherMusic: {
+			Tooltip: ""
+			Label: Weather Music
+		}
+
+		BiomeMusic: {
+			Tooltip: ""
+			Label: Biome Music
+		}
+
+		AutoReel: {
+			Tooltip: ""
+			Label: Auto Reel
+		}
+
+		EnableMinionRightClick: {
+			Tooltip: ""
+			Label: Enable Minion Right Click
+		}
+
+		FallSpeedMult: {
+			Tooltip: ""
+			Label: Fall Speed Mult
+		}
+
+		EnableQuickDrop: {
+			Tooltip: ""
+			Label: Enable Quick Drop
+		}
+
+		HookPullMult: {
+			Tooltip: ""
+			Label: Hook Pull Mult
+		}
+
+		HookRetractMult: {
+			Tooltip: ""
+			Label: Hook Retract Mult
+		}
+
+		HookShootMult: {
+			Tooltip: ""
+			Label: Hook Shoot Mult
+		}
+
+		HookCling: {
+			Tooltip: ON: cling to the hook. OFF: the hook only pulls and launches you.
+			Label: Hook Cling
+		}
+
+		EnableHook: {
+			Tooltip: ""
+			Label: Enable Hook
+		}
+
+		AutoManaFlower: {
+			Tooltip: ""
+			Label: Auto Mana Flower
+		}
+
+		EnableNPCProtection: {
+			Tooltip: ""
+			Label: Enable N P C Protection
+		}
+
+		Mod_TimeWeather: {
+			Tooltip: ""
+			Label: Mod_ Time Weather
+		}
+
+		Mod_Minions: {
+			Tooltip: ""
+			Label: Mod_ Minions
+		}
+
+		Mod_AutoFisher: {
+			Tooltip: ""
+			Label: Mod_ Auto Fisher
+		}
+
+		Mod_PlayerControls: {
+			Tooltip: ""
+			Label: Mod_ Player Controls
+		}
+
+		DisplayName: Mod Configs
+	}
+}
+
+TeleportRelic: {
+	Tooltip:
+		'''
+		Giu chuot trai: danh dau diem dich chuyen
+		Giu chuot phai: huy diem danh dau
+		Bam vao dau tren ban do lon de dich chuyen
+		'''
+	Name: Teleport Relic
+}

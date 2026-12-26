@@ -1,0 +1,3 @@
+Adds a Custom button next to Small / Medium / Large on the Create World screen.
+Choose width, height, surface level and rock layer level.
+Sizes above Large are experimental. Keep this mod enabled to load worlds made with them.

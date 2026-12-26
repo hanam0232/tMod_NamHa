@@ -1,0 +1,6 @@
+Mods: {
+	CustomWorldSize: {
+		Button: Custom
+		ButtonDescription: Choose your own world size and layers.
+	}
+}

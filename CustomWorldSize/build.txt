@@ -1,0 +1,4 @@
+displayName = Custom World Size
+author = Custom
+version = 1.0
+side = Both
