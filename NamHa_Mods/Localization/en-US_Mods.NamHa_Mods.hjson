@@ -1,6 +1,6 @@
 Items: {
 	FisherCrate: {
-		DisplayName: Fisher Starter Crate
+		DisplayName: Fisher Crate
 		Tooltip:
 			'''
 			Right-click to open.
@@ -15,8 +15,8 @@ Items: {
 		DisplayName: Clear Map
 		Tooltip:
 			'''
-			Alt + Right-Click: Configure area.
-			Right-Click: Demolish tiles in area.
+			Alt + Right click: Configure area.
+			Right click: Demolish tiles in area.
 			'''
 	}
 
@@ -24,14 +24,14 @@ Items: {
 		DisplayName: Create Arena
 		Tooltip:
 			'''
-			Alt + Right-Click: Configure arena.
-			Right-Click: Clear area and build platforms.
+			Alt + Right click: Configure arena.
+			Right click: Clear area and build platforms.
 			'''
 	}
 
 	RefreshQuest: {
 		DisplayName: Refresh Quest
-		Tooltip: Left-click to refresh the Angler's quest target immediately.
+		Tooltip: Left click to refresh the Angler's quest target immediately.
 	}
 
 	TerraBait: {
@@ -48,14 +48,14 @@ Items: {
 		DisplayName: Spawn Shard
 		Tooltip:
 			'''
-			Left-Click / Right-Click: Cycle enemy spawn rate.
-			Modes: DISABLE -> NORMAL -> ULTIMATE.
+			- Left click to increase the spawn rate
+			- Right click to decrease the spawn rate
 			'''
 	}
 
 	BlankShard: {
 		DisplayName: Blank Shard
-		Tooltip: A clear crystal used to craft the Spawn Shard.
+		Tooltip: A transparent crystal used as an energy-containing core.
 	}
 
 	OmniSensorItem: {
@@ -86,14 +86,21 @@ Items: {
 		DisplayName: Celestial Conch
 		Tooltip:
 			'''
-			Left-Click: Teleport to the ocean.
-			Right-Click: Teleport to the Underworld.
+			Left click: Teleport to the ocean.
+			Right click: Teleport to the Underworld.
 			'''
 	}
 
 	TeleportRelic: {
 		DisplayName: Teleport Relic
-		Tooltip: ""
+		Tooltip:
+			'''
+			- Hold the left mouse button for 500 milliseconds to place a teleportation point.
+			- Hold the right mouse button for 500 milliseconds to remove a teleportation point.
+			- The teleport point will appear as an hourglass icon on the minimap.
+			- The teleport point will not disappear on its own.
+			- Only one teleport point can be placed.
+			'''
 	}
 }
 
@@ -207,14 +214,4 @@ Configs: {
 
 		DisplayName: Mod Configs
 	}
-}
-
-TeleportRelic: {
-	Tooltip:
-		'''
-		Giu chuot trai: danh dau diem dich chuyen
-		Giu chuot phai: huy diem danh dau
-		Bam vao dau tren ban do lon de dich chuyen
-		'''
-	Name: Teleport Relic
 }

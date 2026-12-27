@@ -12,23 +12,22 @@ using Terraria.ModLoader.IO;
 
 namespace NamHa_Mods.NonConfigMods.NPCAltar
 {
-    /// <summary>NPC đang ở Altar và cờ của NPC gắn ở Item (OnPlatform = false) hay Platform vô hình phía trên (true).</summary>
+    /// <summary>NPC đang ở Altar.</summary>
     public struct AltarBinding
     {
         public int NpcType;
-        public bool OnPlatform;
     }
 
     public class NPCAltarSystem : ModSystem
     {
-        /// <summary>Platform vô hình nằm cách Altar 3 hàng phía trên (giữa là 2 hàng trống) => khu 3x4.</summary>
-        public const int PlatformRowOffset = 3;
+        /// <summary>Số hàng không khí bị khóa phía trên Altar.</summary>
+        public const int AirRows = 2;
 
         /// <summary>Khóa = ô trái ngoài cùng của hàng Altar. Mỗi Altar chỉ có tối đa 1 NPC.</summary>
         public static readonly Dictionary<Point, AltarBinding> BoundAltars = new();
 
-        /// <summary>Chỉ bật khi chính mod đang gỡ Platform vô hình.</summary>
-        public static bool AllowPlatformKill;
+        /// <summary>Chỉ bật khi chính mod đang gỡ các ô vô hình.</summary>
+        public static bool AllowSupportKill;
 
         public override void Load()
         {
@@ -47,10 +46,10 @@ namespace NamHa_Mods.NonConfigMods.NPCAltar
 
         public override void OnWorldUnload() => BoundAltars.Clear();
 
-        public override void OnWorldLoad()
+        public override void PostWorldLoad()
         {
-            // Altar đặt từ bản cũ chưa có Platform vô hình thì bổ sung
-            RepairAllPlatforms();
+            // Altar đặt từ bản cũ: gỡ platform trên đỉnh, bổ sung ô khóa và bờ đỡ
+            RepairAllAltars();
         }
 
         public override void SaveWorldData(TagCompound tag)
@@ -62,8 +61,7 @@ namespace NamHa_Mods.NonConfigMods.NPCAltar
                 {
                     ["x"] = kv.Key.X,
                     ["y"] = kv.Key.Y,
-                    ["npcType"] = kv.Value.NpcType,
-                    ["onPlatform"] = kv.Value.OnPlatform
+                    ["npcType"] = kv.Value.NpcType
                 });
             }
             tag["BoundAltars"] = list;
@@ -78,8 +76,7 @@ namespace NamHa_Mods.NonConfigMods.NPCAltar
             {
                 BoundAltars[new Point(entry.GetInt("x"), entry.GetInt("y"))] = new AltarBinding
                 {
-                    NpcType = entry.GetInt("npcType"),
-                    OnPlatform = entry.GetBool("onPlatform")
+                    NpcType = entry.GetInt("npcType")
                 };
             }
         }
@@ -89,6 +86,7 @@ namespace NamHa_Mods.NonConfigMods.NPCAltar
         // ------------------------------------------------------------------
         private static int AltarType => ModContent.TileType<NPCAltarTile>();
         private static int PlatformType => ModContent.TileType<NPCAltarPlatformTile>();
+        private static int AirType => ModContent.TileType<NPCAltarAirTile>();
 
         /// <summary>Ô (x, y) có đúng là một phần của hàng Altar không; origin = ô trái ngoài cùng.</summary>
         public static bool TryGetAltarOrigin(int x, int y, out Point origin)
@@ -104,68 +102,36 @@ namespace NamHa_Mods.NonConfigMods.NPCAltar
             return true;
         }
 
-        public static bool IsPlatformTile(int x, int y)
+        private static bool IsTile(int x, int y, int type)
         {
             if (!WorldGen.InWorld(x, y)) return false;
             Tile tile = Main.tile[x, y];
-            return tile.HasTile && tile.TileType == PlatformType;
+            return tile.HasTile && tile.TileType == type;
         }
 
-        /// <summary>Ô (x, y) là Platform vô hình của Altar nào (Altar nằm dưới 3 hàng).</summary>
-        public static bool TryGetPlatformOrigin(int x, int y, out Point origin)
-        {
-            origin = Point.Zero;
-            if (!IsPlatformTile(x, y)) return false;
+        /// <summary>Bờ đỡ tại (x, y) có Altar ngay phía trên không.</summary>
+        public static bool HasAltarAbove(int x, int y) => TryGetAltarOrigin(x, y - 1, out _);
 
-            for (int c = 0; c < 3; c++)
+        /// <summary>Ô khóa tại (x, y) có Altar ở phía dưới không.</summary>
+        public static bool HasAltarBelow(int x, int y)
+        {
+            for (int d = 1; d <= AirRows; d++)
             {
-                int left = x - c;
-                if (TryGetAltarOrigin(left, y + PlatformRowOffset, out Point o) && o.X == left)
-                {
-                    origin = o;
-                    return true;
-                }
+                if (TryGetAltarOrigin(x, y + d, out _)) return true;
             }
             return false;
         }
 
-        public static bool HasAltarBelowPlatform(int x, int y) => TryGetPlatformOrigin(x, y, out _);
-
-        /// <summary>Ô (x, y) thuộc Item (onPlatform = false) hoặc Platform vô hình (true) của một Altar.</summary>
-        public static bool TryResolveAltar(int x, int y, out Point origin, out bool onPlatform)
+        /// <summary>Nhận ô Altar hoặc ô ngay phía trên (game kiểm tra nhà ở ô homeTileY - 1).</summary>
+        public static bool TryResolveNear(int x, int y, out Point origin)
         {
-            onPlatform = false;
-            if (TryGetAltarOrigin(x, y, out origin)) return true;
-            if (TryGetPlatformOrigin(x, y, out origin))
-            {
-                onPlatform = true;
-                return true;
-            }
-            return false;
+            return TryGetAltarOrigin(x, y, out origin) || TryGetAltarOrigin(x, y + 1, out origin);
         }
 
-        /// <summary>Như TryResolveAltar nhưng chấp nhận cả ô ngay phía trên (game kiểm tra nhà ở ô homeTileY - 1).</summary>
-        public static bool TryResolveNear(int x, int y, out Point origin, out bool onPlatform)
-        {
-            if (TryResolveAltar(x, y, out origin, out onPlatform)) return true;
-            return TryResolveAltar(x, y + 1, out origin, out onPlatform);
-        }
+        public static Point GetHomeTile(Point origin) => new Point(origin.X + 1, origin.Y);
 
-        public static bool PlatformExists(Point origin) => IsPlatformTile(origin.X + 1, origin.Y - PlatformRowOffset);
-
-        /// <summary>Hàng ô nơi cờ / NPC đứng: hàng Altar hoặc hàng Platform (nếu Platform còn tồn tại).</summary>
-        public static int GetAnchorRow(Point origin, bool onPlatform)
-        {
-            return (onPlatform && PlatformExists(origin)) ? origin.Y - PlatformRowOffset : origin.Y;
-        }
-
-        public static Point GetHomeTile(Point origin, bool onPlatform) => new Point(origin.X + 1, GetAnchorRow(origin, onPlatform));
-
-        /// <summary>Điểm chân NPC: giữa 3 ô ngang, trên mặt của ô gắn cờ.</summary>
-        public static Vector2 GetStandPosition(Point origin, bool onPlatform)
-        {
-            return new Vector2((origin.X + 1.5f) * 16f, GetAnchorRow(origin, onPlatform) * 16f);
-        }
+        /// <summary>Điểm chân NPC: giữa 3 ô ngang, trên mặt Altar.</summary>
+        public static Vector2 GetStandPosition(Point origin) => new Vector2((origin.X + 1.5f) * 16f, origin.Y * 16f);
 
         public static bool TryGetBoundAltar(int npcType, out Point origin, out AltarBinding binding)
         {
@@ -193,16 +159,16 @@ namespace NamHa_Mods.NonConfigMods.NPCAltar
         }
 
         // ------------------------------------------------------------------
-        // Khu 3x4: Altar (dưới cùng) + 2 hàng trống + Platform vô hình (trên cùng)
+        // Khu vực: 2 hàng khóa (trên) + Altar + bờ đỡ (dưới)
         // ------------------------------------------------------------------
-        /// <summary>3 hàng phía trên Altar (x3 cột) phải trống hoàn toàn để đặt được.</summary>
+        /// <summary>3x2 ô phía trên phải trống để đặt được.</summary>
         public static bool IsPlacementAreaClear(int left, int row)
         {
-            if (!WorldGen.InWorld(left, row - PlatformRowOffset, 10) || !WorldGen.InWorld(left + 2, row, 10)) return false;
+            if (!WorldGen.InWorld(left, row - AirRows, 10) || !WorldGen.InWorld(left + 2, row + 1, 10)) return false;
 
             for (int x = left; x < left + 3; x++)
             {
-                for (int y = row - PlatformRowOffset; y < row; y++)
+                for (int y = row - AirRows; y < row; y++)
                 {
                     if (Main.tile[x, y].HasTile) return false;
                 }
@@ -210,65 +176,67 @@ namespace NamHa_Mods.NonConfigMods.NPCAltar
             return true;
         }
 
-        public static bool NeedsPlatforms(Point origin)
+        public static bool NeedsSupport(Point origin)
         {
-            int y = origin.Y - PlatformRowOffset;
-            for (int dx = 0; dx < 3; dx++)
+            for (int x = origin.X; x < origin.X + 3; x++)
             {
-                int x = origin.X + dx;
-                if (WorldGen.InWorld(x, y, 10) && !Main.tile[x, y].HasTile) return true;
+                for (int y = origin.Y - AirRows; y <= origin.Y + 1; y++)
+                {
+                    if (y != origin.Y && WorldGen.InWorld(x, y, 10) && !Main.tile[x, y].HasTile) return true;
+                }
             }
             return false;
         }
 
-        public static void PlacePlatforms(Point origin, bool sync)
+        public static void PlaceSupport(Point origin, bool sync)
         {
-            int y = origin.Y - PlatformRowOffset;
-            int type = PlatformType;
-
-            for (int dx = 0; dx < 3; dx++)
+            for (int x = origin.X; x < origin.X + 3; x++)
             {
-                int x = origin.X + dx;
-                if (!WorldGen.InWorld(x, y, 10)) continue;
-                if (!Main.tile[x, y].HasTile)
-                    WorldGen.PlaceTile(x, y, type, true, true);
+                for (int y = origin.Y - AirRows; y <= origin.Y + 1; y++)
+                {
+                    if (y == origin.Y || !WorldGen.InWorld(x, y, 10) || Main.tile[x, y].HasTile) continue;
+                    WorldGen.PlaceTile(x, y, y > origin.Y ? PlatformType : AirType, true, true);
+                }
             }
 
             if (sync && Main.netMode != NetmodeID.SinglePlayer)
-                NetMessage.SendTileSquare(-1, origin.X, y, 3, 1);
+                NetMessage.SendTileSquare(-1, origin.X, origin.Y - AirRows, 3, AirRows + 2);
         }
 
-        public static void RemovePlatforms(Point origin)
+        public static void RemoveSupport(Point origin)
         {
-            int y = origin.Y - PlatformRowOffset;
-
-            AllowPlatformKill = true;
-            for (int dx = 0; dx < 3; dx++)
+            AllowSupportKill = true;
+            for (int x = origin.X; x < origin.X + 3; x++)
             {
-                int x = origin.X + dx;
-                if (IsPlatformTile(x, y))
-                    WorldGen.KillTile(x, y, false, false, true);
+                for (int y = origin.Y - AirRows; y <= origin.Y + 1; y++)
+                {
+                    if (IsTile(x, y, y > origin.Y ? PlatformType : AirType))
+                        WorldGen.KillTile(x, y, false, false, true);
+                }
             }
-            AllowPlatformKill = false;
+            AllowSupportKill = false;
 
             if (Main.netMode == NetmodeID.Server)
-                NetMessage.SendTileSquare(-1, origin.X, y, 3, 1);
+                NetMessage.SendTileSquare(-1, origin.X, origin.Y - AirRows, 3, AirRows + 2);
         }
 
-        private static void RepairAllPlatforms()
+        private static void RepairAllAltars()
         {
             if (Main.netMode == NetmodeID.MultiplayerClient) return;
 
             int altarType = AltarType;
-            for (int x = 0; x < Main.maxTilesX; x++)
+            int platformType = PlatformType;
+            for (int x = 10; x < Main.maxTilesX - 10; x++)
             {
-                for (int y = PlatformRowOffset + 10; y < Main.maxTilesY - 10; y++)
+                for (int y = 10; y < Main.maxTilesY - 10; y++)
                 {
                     Tile t = Main.tile[x, y];
-                    if (t.HasTile && t.TileType == altarType && (t.TileFrameX / 16) % 3 == 0)
-                    {
-                        PlacePlatforms(new Point(x, y), false);
-                    }
+                    if (!t.HasTile) continue;
+
+                    if (t.TileType == platformType && !HasAltarAbove(x, y))
+                        WorldGen.KillTile(x, y, false, false, true);
+                    else if (t.TileType == altarType && (t.TileFrameX / 16) % 3 == 0)
+                        PlaceSupport(new Point(x, y), false);
                 }
             }
         }
@@ -323,9 +291,9 @@ namespace NamHa_Mods.NonConfigMods.NPCAltar
         // ------------------------------------------------------------------
         private static bool Hook_StartRoomCheck(On_WorldGen.orig_StartRoomCheck orig, int x, int y)
         {
-            // Altar (Item hoặc Platform vô hình) được tính là nhà hợp lệ.
+            // Altar được tính là nhà hợp lệ.
             // Không ghi đè bestX/bestY/hiScore để không làm hỏng việc chấm điểm các căn nhà thường.
-            if (TryResolveNear(x, y, out _, out _))
+            if (TryResolveNear(x, y, out _))
             {
                 WorldGen.canSpawn = true;
                 return true;
@@ -339,7 +307,7 @@ namespace NamHa_Mods.NonConfigMods.NPCAltar
             {
                 NPC npc = Main.npc[n];
 
-                if (TryResolveNear(x, y, out Point origin, out bool onPlatform))
+                if (TryResolveNear(x, y, out Point origin))
                 {
                     // Mỗi Altar chỉ cho 1 NPC (trừ khi NPC cũ đã biến mất)
                     if (BoundAltars.TryGetValue(origin, out AltarBinding existing) && existing.NpcType != npc.type)
@@ -353,10 +321,10 @@ namespace NamHa_Mods.NonConfigMods.NPCAltar
                     }
 
                     UnbindNPCType(npc.type);
-                    BoundAltars[origin] = new AltarBinding { NpcType = npc.type, OnPlatform = onPlatform };
+                    BoundAltars[origin] = new AltarBinding { NpcType = npc.type };
 
-                    Point home = GetHomeTile(origin, onPlatform);
-                    Vector2 stand = GetStandPosition(origin, onPlatform);
+                    Point home = GetHomeTile(origin);
+                    Vector2 stand = GetStandPosition(origin);
                     npc.homeless = false;
                     npc.homeTileX = home.X;
                     npc.homeTileY = home.Y;
@@ -387,7 +355,7 @@ namespace NamHa_Mods.NonConfigMods.NPCAltar
                 NPC npc = Main.npc[i];
                 if (npc.active && npc.townNPC && TryGetBoundAltar(npc.type, out Point o, out AltarBinding b))
                 {
-                    Point home = GetHomeTile(o, b.OnPlatform);
+                    Point home = GetHomeTile(o);
                     if (npc.homeTileX == home.X && npc.homeTileY == home.Y)
                     {
                         savedHomes[i] = new Point(npc.homeTileX, npc.homeTileY);
@@ -440,8 +408,8 @@ namespace NamHa_Mods.NonConfigMods.NPCAltar
                 int headIndex = NPC.TypeToDefaultHeadIndex(binding.NpcType);
                 if (headIndex < 0 || headIndex >= TextureAssets.NpcHead.Length) continue;
 
-                // Cờ gắn đúng ô đã chọn: Item hoặc Platform vô hình phía trên
-                int row = GetAnchorRow(origin, binding.OnPlatform);
+                // Cờ gắn trên hàng Altar
+                int row = origin.Y;
                 Vector2 bannerWorldPos = new Vector2((origin.X + 1.5f) * 16f, row * 16f + 8f);
                 Vector2 bannerScreenPos = bannerWorldPos - Main.screenPosition;
 
@@ -470,6 +438,8 @@ namespace NamHa_Mods.NonConfigMods.NPCAltar
                     {
                         clickedToRemove = origin;
                         shouldRemove = true;
+                        // "Tiêu thụ" cú chuột phải để game không hủy cờ NPC đang cầm trên con trỏ
+                        Main.mouseRightRelease = false;
                         SoundEngine.PlaySound(SoundID.MenuTick);
                     }
                 }

@@ -35,16 +35,26 @@ namespace NamHa_Mods.Items.ClearMap
             r = 0.2f; g = 0.9f; b = 0.4f;   
         }
 
+        // Sheet 18x144: 8 khung, mỗi khung cao 18px
+        public override void AnimateTile(ref int frame, ref int frameCounter)
+        {
+            if (++frameCounter >= 7)
+            {
+                frameCounter = 0;
+                frame = (frame + 1) % 8;
+            }
+        }
+
         public override bool PreDraw(int i, int j, SpriteBatch spriteBatch)
         {
             Texture2D texture = ModContent.Request<Texture2D>(Texture, AssetRequestMode.ImmediateLoad).Value;
             Vector2 zero = Main.drawToScreen ? Vector2.Zero : new Vector2(Main.offScreenRange, Main.offScreenRange);
             Vector2 drawPos = new Vector2(i * 16, j * 16) - Main.screenPosition + zero;
-            Vector2 offset = new Vector2((16 - texture.Width) / 2f, (16 - texture.Height) / 2f);
+            Rectangle source = new Rectangle(0, Main.tileFrame[Type] * 18, 16, 16);
             // Color color = Lighting.GetColor(i, j);
             Color color = Color.White;
 
-            spriteBatch.Draw(texture, drawPos + offset, null, color, 0f, Vector2.Zero, 1f, SpriteEffects.None, 0f);
+            spriteBatch.Draw(texture, drawPos, source, color, 0f, Vector2.Zero, 1f, SpriteEffects.None, 0f);
             return false;
         }
 

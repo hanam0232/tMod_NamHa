@@ -18,7 +18,7 @@ namespace NamHa_Mods.Items.TeleportRelic
             if (!relic.MarkedPosition.HasValue)
                 return;
 
-            Texture2D texture = ModContent.Request<Texture2D>("NamHa_Mods/assets/Items/TeleportRelicMarker").Value;
+            Texture2D texture = ModContent.Request<Texture2D>("NamHa_Mods/assets/Items/TeleMarker").Value;
             var frame = new SpriteFrame(1, 15) { CurrentRow = (byte)(Main.GameUpdateCount * 3 / 16 % 15) };
             Vector2 tilePosition = (relic.MarkedPosition.Value - new Vector2(0, player.height / 2f)) / 16f;
 

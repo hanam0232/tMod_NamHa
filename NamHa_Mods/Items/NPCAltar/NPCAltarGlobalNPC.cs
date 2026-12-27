@@ -9,7 +9,7 @@ namespace NamHa_Mods.NonConfigMods.NPCAltar
     {
         public override bool PreAI(NPC npc)
         {
-            if (!npc.townNPC || !NPCAltarSystem.TryGetBoundAltar(npc.type, out Point origin, out AltarBinding binding))
+            if (!npc.townNPC || !NPCAltarSystem.TryGetBoundAltar(npc.type, out Point origin, out _))
                 return base.PreAI(npc);
 
             if (!NPCAltarSystem.TryGetAltarOrigin(origin.X, origin.Y, out _))
@@ -19,8 +19,8 @@ namespace NamHa_Mods.NonConfigMods.NPCAltar
                 return base.PreAI(npc);
             }
 
-            // Giữ "nhà" của NPC luôn trỏ vào đúng vị trí cờ (Item hoặc Platform)
-            Point home = NPCAltarSystem.GetHomeTile(origin, binding.OnPlatform);
+            // Giữ "nhà" của NPC luôn trỏ vào đúng vị trí cờ
+            Point home = NPCAltarSystem.GetHomeTile(origin);
             if (Main.netMode != NetmodeID.MultiplayerClient && (npc.homeless || npc.homeTileX != home.X || npc.homeTileY != home.Y))
             {
                 npc.homeless = false;
@@ -30,7 +30,7 @@ namespace NamHa_Mods.NonConfigMods.NPCAltar
             }
 
             // Đứng thẳng, bất động trên bề mặt nơi gắn cờ (tâm 3 ô ngang, chân chạm mặt trên)
-            Vector2 standPos = NPCAltarSystem.GetStandPosition(origin, binding.OnPlatform);
+            Vector2 standPos = NPCAltarSystem.GetStandPosition(origin);
             npc.position.X = standPos.X - npc.width * 0.5f;
             npc.position.Y = standPos.Y - npc.height;
             npc.oldPosition = npc.position;

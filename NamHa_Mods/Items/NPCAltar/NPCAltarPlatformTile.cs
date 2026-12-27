@@ -6,11 +6,11 @@ using Terraria.ModLoader;
 
 namespace NamHa_Mods.NonConfigMods.NPCAltar
 {
-    /// <summary>Platform vô hình ở hàng trên cùng của khu 3x4: đứng được, đặt khối lên được, gắn cờ NPC được.</summary>
+    /// <summary>Bờ đỡ vô hình ngay dưới Altar: mặt trên trùng đáy Altar nên người chơi đứng được như trên mặt đất.</summary>
     public class NPCAltarPlatformTile : ModTile
     {
         // Không vẽ gì, chỉ cần một đường dẫn ảnh hợp lệ
-        public override string Texture => "NamHa_Mods/assets/Tiles/NPCAltar";
+        public override string Texture => "NamHa_Mods/assets/Tiles/NPCAltarTile";
 
         public override void SetStaticDefaults()
         {
@@ -29,10 +29,21 @@ namespace NamHa_Mods.NonConfigMods.NPCAltar
 
         public override bool CreateDust(int i, int j, ref int type) => false;
 
-        // Chỉ bị phá khi Altar bị phá (hoặc khi không còn Altar bên dưới)
+        // Chỉ bị phá khi Altar bị phá (hoặc khi không còn Altar bên trên)
         public override bool CanKillTile(int i, int j, ref bool blockDamaged)
         {
-            return NPCAltarSystem.AllowPlatformKill || !NPCAltarSystem.HasAltarBelowPlatform(i, j);
+            return NPCAltarSystem.AllowSupportKill || !NPCAltarSystem.HasAltarAbove(i, j);
+        }
+
+        public override bool CanExplode(int i, int j) => false;
+
+        public override bool CanDrop(int i, int j) => false;
+
+        // Tự dọn ô mồ côi (ví dụ platform trên đỉnh của bản cũ)
+        public override void NearbyEffects(int i, int j, bool closer)
+        {
+            if (Main.netMode != NetmodeID.MultiplayerClient && !NPCAltarSystem.HasAltarAbove(i, j))
+                WorldGen.KillTile(i, j, false, false, true);
         }
     }
 }

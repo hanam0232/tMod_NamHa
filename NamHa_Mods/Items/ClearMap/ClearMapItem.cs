@@ -1,4 +1,5 @@
 using Terraria;
+using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -9,6 +10,16 @@ namespace NamHa_Mods.Items.ClearMap
         public override string Texture => ModContent.HasAsset("NamHa_Mods/assets/Items/ClearMapItem")
             ? "NamHa_Mods/assets/Items/ClearMapItem"
             : $"Terraria/Images/Item_{ItemID.IronCrate}";
+
+        public override void SetStaticDefaults()
+        {
+            // Sheet 32x272: 8 khung, mỗi khung 32x34 (2px đệm), đổi khung mỗi 7 tick
+            if (ModContent.HasAsset("NamHa_Mods/assets/Items/ClearMapItem"))
+            {
+                Main.RegisterItemAnimation(Type, new DrawAnimationVertical(7, 8));
+                ItemID.Sets.AnimatesAsSoul[Type] = true; // động cả khi rơi ngoài thế giới
+            }
+        }
 
         public override void SetDefaults()
         {

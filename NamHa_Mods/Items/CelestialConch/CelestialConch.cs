@@ -2,6 +2,7 @@ using System;
 using System.Reflection;
 using Terraria;
 using Terraria.Audio;
+using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -11,25 +12,22 @@ namespace NamHa_Mods.Items.CelestialConch
     {
         public override string Texture => "NamHa_Mods/assets/Items/CelestialConch";
 
-        // Dùng chính hàm dịch chuyển của game để hiệu ứng giống hệt Magic Conch / Demon Conch.
-        // Gọi bằng reflection để không phụ thuộc vào việc hàm là public hay private.
-        private static readonly MethodInfo MagicConchMethod = FindPlayerMethod("MagicConch");
-        private static readonly MethodInfo DemonConchMethod = FindPlayerMethod("DemonConch");
-
-        private static MethodInfo FindPlayerMethod(string name)
-        {
-            return typeof(Player).GetMethod(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, System.Type.EmptyTypes, null);
-        }
+        // Chuột trái dùng chính hàm của Magic Conch (gọi bằng reflection)
+        private static readonly MethodInfo MagicConchMethod = typeof(Player).GetMethod(
+            "MagicConch", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
+            null, System.Type.EmptyTypes, null);
 
         public override void SetStaticDefaults()
         {
             Item.ResearchUnlockCount = 1;
+            Main.RegisterItemAnimation(Type, new DrawAnimationVertical(5, 80));
+            ItemID.Sets.AnimatesAsSoul[Type] = true;
         }
 
         public override void SetDefaults()
         {
-            Item.width = 32;
-            Item.height = 32;
+            Item.width = 36;
+            Item.height = 36;
             Item.maxStack = 1;
             Item.rare = ItemRarityID.Pink;
             Item.value = Item.sellPrice(gold: 5);
@@ -55,24 +53,17 @@ namespace NamHa_Mods.Items.CelestialConch
             if (player.whoAmI != Main.myPlayer) return true;
 
             bool right = player.altFunctionUse == 2;   // chuột phải = Underworld, chuột trái = bãi biển xa hơn
-            bool success = true;
+            bool success;
 
             if (!right)
             {
-                // Magic Conch gốc: dịch chuyển tới vùng biển xa hơn
                 success = InvokeVanilla(MagicConchMethod, ItemID.MagicConch, player);
-            }
-            else if (!player.ZoneUnderworldHeight)
-            {
-                // Ngoài Underworld: như Demon Conch gốc (trung tâm Underworld)
-                success = InvokeVanilla(DemonConchMethod, ItemID.DemonConch, player);
             }
             else
             {
-                // Đang ở Underworld: dịch chuyển ngẫu nhiên theo vùng (xem CelestialConchSystem)
-                success = CelestialConchSystem.TryTeleportInUnderworld(player);
+                success = CelestialConchSystem.TryTeleportToUnderworld(player);
                 if (!success)
-                    Main.NewText("Celestial Conch: no safe spot found in the target Underworld zone.", 255, 200, 80);
+                    Main.NewText("Celestial Conch: no block or platform found to stand on.", 255, 200, 80);
             }
 
             // Ngừng cầm item ngay, không có thời gian khựng sau khi dịch chuyển
@@ -80,7 +71,7 @@ namespace NamHa_Mods.Items.CelestialConch
             player.itemTime = 0;
 
             if (success)
-                player.GetModPlayer<CelestialConchPlayer>().Cooldown = 100;   // 2 giây (60 tick/giây)
+                player.GetModPlayer<CelestialConchPlayer>().Cooldown = 60;   // 2 giây (60 tick/giây)
 
             return true;
         }

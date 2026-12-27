@@ -9,60 +9,76 @@ using Terraria.ModLoader;
 namespace NamHa_Mods.Items.CelestialConch
 {
     /// <summary>
-    /// Dùng khi chuột phải trong Underworld: dịch chuyển sang nửa bên kia của map,
-    /// cách mép map ngẫu nhiên 50 -> 200 ô, chỉ tới chỗ đứng an toàn.
+    /// Chuột phải: ngoài Underworld thì tới khu giữa Underworld; đang ở Underworld thì sang
+    /// nửa bên kia của map. Chỉ cần có khối hoặc platform và đủ chỗ cho người chơi là dịch chuyển.
     /// </summary>
     public class CelestialConchSystem : ModSystem
     {
-        // Khoảng cách tới mép map (đơn vị: ô)
+        // Khi đang ở Underworld: khoảng cách tới mép map (đơn vị: ô), nới dần nếu không có chỗ
         private const int MinEdgeDistance = 50;
         private const int MaxEdgeDistance = 200;
-
-        // Nếu 50-200 toàn dung nham thì nới dần vào trong, mỗi lần thêm 200 ô
         private const int FallbackEdgeDistance = 600;
 
-        // Vùng trống bắt buộc quanh người chơi (người chơi 2x3, vùng an toàn 4x5)
-        private const int SafeWidth = 4;
-        private const int SafeHeight = 5;
+        // Chỗ người chơi cần: rộng 2 ô, cao 3 ô
+        private const int BodyWidth = 2;
+        private const int BodyHeight = 3;
 
         // Style hiệu ứng của Demon Conch
         private static readonly int DemonConchStyle =
             typeof(TeleportationStyleID).GetField("DemonConch", BindingFlags.Public | BindingFlags.Static)?.GetRawConstantValue() is int v ? v : 0;
 
-        public static bool TryTeleportInUnderworld(Player player)
+        public static bool TryTeleportToUnderworld(Player player)
         {
-            bool onLeftHalf = player.Center.X / 16f < Main.maxTilesX / 2f;
+            Point spot;
+            bool found = player.ZoneUnderworldHeight
+                ? TryFindOtherSide(player.Center.X / 16f < Main.maxTilesX / 2f, out spot)
+                : TryFindCenter(out spot);
 
-            if (!TryFindSpot(onLeftHalf, out Point spot)) return false;
+            if (!found) return false;
 
             SoundStyle? useSound = ContentSamples.ItemsByType[ItemID.DemonConch].UseSound;
             if (useSound.HasValue)
                 SoundEngine.PlaySound(useSound.Value, player.Center);
 
-            // spot = (cột trái của vùng an toàn, hàng mặt đất); người chơi đứng ở giữa vùng
+            // spot = (cột trái, hàng mặt đất)
             Vector2 pos = new Vector2(
-                (spot.X + SafeWidth / 2f) * 16f - player.width / 2f,
+                (spot.X + BodyWidth / 2f) * 16f - player.width / 2f,
                 spot.Y * 16f - player.height);
 
             player.Teleport(pos, DemonConchStyle);
             player.velocity = Vector2.Zero;
             player.fallStart = (int)(player.position.Y / 16f);
+
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+                NetMessage.SendData(MessageID.TeleportEntity, -1, -1, null, 0, player.whoAmI, pos.X, pos.Y, DemonConchStyle);
+
             return true;
         }
 
-        private static bool TryFindSpot(bool toRightSide, out Point spot)
+        private static bool TryFindCenter(out Point spot)
+        {
+            int center = Main.maxTilesX / 2;
+            int limit = Main.maxTilesX / 2 - 45;
+
+            // Tìm quanh giữa map trước, không có thì mở rộng dần ra cả Underworld
+            for (int half = 100; ; half += 200)
+            {
+                int range = System.Math.Min(half, limit);
+                if (TryPickSpot(center - range, center + range, out spot)) return true;
+                if (range == limit) return false;
+            }
+        }
+
+        private static bool TryFindOtherSide(bool toRightSide, out Point spot)
         {
             int near = MinEdgeDistance;
 
-            // Ưu tiên 50-200, sau đó 200-400, 400-600
             for (int far = MaxEdgeDistance; far <= FallbackEdgeDistance; far += 200)
             {
-                List<Point> spots = CollectSpots(toRightSide, near, far);
-                if (spots.Count > 0)
-                {
-                    spot = spots[Main.rand.Next(spots.Count)];
-                    return true;
-                }
+                int from = toRightSide ? Main.maxTilesX - far : near;
+                int to = toRightSide ? Main.maxTilesX - near : far;
+
+                if (TryPickSpot(from, to - BodyWidth, out spot)) return true;
                 near = far;
             }
 
@@ -70,54 +86,54 @@ namespace NamHa_Mods.Items.CelestialConch
             return false;
         }
 
-        private static List<Point> CollectSpots(bool toRightSide, int near, int far)
+        private static bool TryPickSpot(int fromX, int toX, out Point spot)
         {
             var spots = new List<Point>();
-            int yMin = Main.UnderworldLayer + SafeHeight;
-            int yMax = Main.maxTilesY - 45;
+            var hotSpots = new List<Point>();   // nền gây bỏng (vd. Hellstone): chỉ dùng khi không còn chỗ khác
 
-            // distance = khoảng cách từ mép map tới cạnh gần nhất của vùng an toàn
-            for (int distance = near; distance <= far - SafeWidth; distance++)
+            for (int x = fromX; x <= toX; x++)
             {
-                int x = toRightSide ? Main.maxTilesX - distance - SafeWidth : distance;
-
-                for (int floorY = yMin; floorY < yMax; floorY++)
+                for (int floorY = Main.UnderworldLayer + BodyHeight; floorY < Main.maxTilesY - 12; floorY++)
                 {
-                    if (IsSafeSpot(x, floorY))
-                        spots.Add(new Point(x, floorY));
+                    if (CanStand(x, floorY, out bool hot))
+                        (hot ? hotSpots : spots).Add(new Point(x, floorY));
                 }
             }
-            return spots;
+
+            List<Point> pool = spots.Count > 0 ? spots : hotSpots;
+            spot = pool.Count > 0 ? pool[Main.rand.Next(pool.Count)] : Point.Zero;
+            return pool.Count > 0;
         }
 
         /// <summary>
-        /// Hàng floorY phải đứng được trên cả 4 cột; vùng 4x5 phía trên không có khối đặc và chất lỏng.
+        /// Hàng floorY có khối hoặc platform dưới chân; vùng 2x3 phía trên không kẹt khối và không có dung nham.
         /// </summary>
-        private static bool IsSafeSpot(int x, int floorY)
+        private static bool CanStand(int x, int floorY, out bool hot)
         {
-            for (int tx = x; tx < x + SafeWidth; tx++)
+            hot = false;
+            bool hasFloor = false;
+
+            for (int tx = x; tx < x + BodyWidth; tx++)
             {
                 if (!WorldGen.InWorld(tx, floorY, 10)) return false;
-                if (!IsSafeFloor(tx, floorY)) return false;
 
-                for (int ty = floorY - SafeHeight; ty < floorY; ty++)
+                Tile floor = Main.tile[tx, floorY];
+                // tileSolid đã bao gồm cả platform
+                if (floor.HasUnactuatedTile && Main.tileSolid[floor.TileType])
+                {
+                    hasFloor = true;
+                    hot |= IsHarmful(floor.TileType);
+                }
+
+                for (int ty = floorY - BodyHeight; ty < floorY; ty++)
                 {
                     Tile tile = Main.tile[tx, ty];
-                    if (tile.LiquidAmount > 0) return false;
-                    if (tile.HasUnactuatedTile && (Main.tileSolid[tile.TileType] || IsHarmful(tile.TileType))) return false;
+                    if (tile.LiquidAmount > 0 && tile.LiquidType == LiquidID.Lava) return false;
+                    if (tile.HasUnactuatedTile && Main.tileSolid[tile.TileType] && !TileID.Sets.Platforms[tile.TileType])
+                        return false;
                 }
             }
-            return true;
-        }
-
-        private static bool IsSafeFloor(int x, int y)
-        {
-            Tile tile = Main.tile[x, y];
-            if (!tile.HasUnactuatedTile || IsHarmful(tile.TileType)) return false;
-            if (WorldGen.SolidTile(x, y)) return true;
-
-            // Cầu Platform cũng đứng được
-            return TileID.Sets.Platforms[tile.TileType] && !tile.IsHalfBlock && tile.Slope == SlopeType.Solid;
+            return hasFloor;
         }
 
         private static bool IsHarmful(int type)
